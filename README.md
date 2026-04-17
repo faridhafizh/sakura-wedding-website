@@ -1,101 +1,66 @@
-# Website Undangan Pernikahan Haruka & Yuto 🌸
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-Selamat datang di repositori kode untuk website undangan pernikahan interaktif Haruka & Yuto! Website ini dirancang untuk memberikan informasi detail mengenai perayaan cinta kami dan memudahkan tamu untuk melakukan RSVP.
+<p align="center">
+<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+</p>
 
-## ✨ Fitur Utama
+## About Laravel
 
-*   **Desain Elegan Bertema Sakura:** UI/UX yang lembut dan menenangkan dengan sentuhan bunga sakura.
-*   **Informasi Pernikahan Lengkap:** Detail tanggal, waktu, lokasi, dan peta interaktif.
-*   **Hitung Mundur (Countdown):** Menghitung waktu menuju hari bahagia.
-*   **Galeri Foto:** Slideshow momen-momen berharga Haruka & Yuto.
-*   **Formulir RSVP Interaktif:** Tamu dapat dengan mudah mengonfirmasi kehadiran.
-*   **Pemutar Musik Latar:** Musik romantis untuk menemani pengunjung.
-*   **Animasi Halus:** Efek visual yang menarik menggunakan AnimeJS.
-*   **Desain Responsif:** Tampilan optimal di berbagai perangkat (desktop, tablet, mobile).
+Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-## 🛠️ Teknologi yang Digunakan
+- [Simple, fast routing engine](https://laravel.com/docs/routing).
+- [Powerful dependency injection container](https://laravel.com/docs/container).
+- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
+- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
+- [Robust background job processing](https://laravel.com/docs/queues).
+- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
 
-*   **Frontend:**
-    *   HTML5
-    *   CSS3 (dengan Tailwind CSS untuk styling cepat dan kustomisasi)
-    *   JavaScript (ES6+)
-    *   [Anime.js](https://animejs.com/) untuk animasi
-    *   [Google Fonts](https://fonts.google.com/) (Playfair Display & Montserrat)
-*   **Backend:**
-    *   PHP untuk pemrosesan formulir RSVP dan interaksi database.
-*   **Database:**
-    *   MySQL (atau MariaDB) untuk menyimpan data RSVP.
-*   **Lainnya:**
-    *   Git & GitHub untuk version control dan hosting kode.
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## 🚀 Persiapan & Instalasi Lokal (Untuk Pengembangan)
+## Learning Laravel
 
-Jika Anda ingin menjalankan atau mengembangkan proyek ini secara lokal:
+Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
 
-1.  **Prasyarat:**
-    *   Web server lokal (misalnya XAMPP, MAMP, WAMP, atau server PHP bawaan).
-    *   PHP (versi 7.4+ direkomendasikan).
-    *   MySQL atau MariaDB.
-    *   Git.
+You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
 
-2.  **Clone Repositori:**
-    ```bash
-    git clone https://github.com/NAMA_PENGGUNA_ANDA/NAMA_REPOSITORI_ANDA.git
-    cd NAMA_REPOSITORI_ANDA
-    ```
+If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
-3.  **Setup Database:**
-    *   Buat database baru di phpMyAdmin (misalnya, `wedding_db`).
-    *   Impor file `nama_file_sql_anda.sql` (jika Anda membuatnya terpisah) atau jalankan skema SQL yang ada di dalam `index.php` (jika digabungkan) atau yang ada di dokumentasi/file SQL terpisah ke database yang baru dibuat.
-    *   Konfigurasi detail koneksi database di dalam file `index.php` (atau file konfigurasi PHP terpisah jika ada):
-        ```php
-        $dbHost = 'localhost';
-        $dbUser = 'username_db_anda';
-        $dbPass = 'password_db_anda';
-        $dbName = 'wedding_db';
-        ```
+## Laravel Sponsors
 
-4.  **Jalankan Proyek:**
-    *   Tempatkan folder proyek di direktori `htdocs` (XAMPP), `www` (WAMP), atau direktori web server lokal Anda.
-    *   Buka browser dan akses `http://localhost/NAMA_FOLDER_PROYEK_ANDA/` (misalnya `http://localhost/sakura-wedding-website/`).
+We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
 
-## 📝 Struktur File (Contoh)
-/sakura-wedding-website
-│
-├── index.php # File utama (HTML, CSS, JS, dan logika PHP)
-├── wedding-music.mp3 # Contoh file musik (ganti dengan milik Anda)
-├── sakura.jpg # Contoh gambar hero (ganti dengan milik Anda)
-├── gallery1.jpg # Contoh gambar galeri (ganti dengan milik Anda)
-├── ... (aset gambar lainnya)
-└── README.md # File yang sedang Anda baca
+### Premium Partners
 
-## 🔧 Konfigurasi Penting dalam `index.php`
+- **[Vehikl](https://vehikl.com/)**
+- **[Tighten Co.](https://tighten.co)**
+- **[WebReinvent](https://webreinvent.com/)**
+- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
+- **[64 Robots](https://64robots.com)**
+- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
+- **[Cyber-Duck](https://cyber-duck.co.uk)**
+- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
+- **[Jump24](https://jump24.co.uk)**
+- **[Redberry](https://redberry.international/laravel/)**
+- **[Active Logic](https://activelogic.com)**
+- **[byte5](https://byte5.de)**
+- **[OP.GG](https://op.gg)**
 
-Pastikan Anda memperbarui bagian berikut di dalam file `index.php`:
+## Contributing
 
-1.  **Detail Koneksi Database:** Seperti yang disebutkan di bagian Setup Database.
-2.  **Tanggal Pernikahan (JavaScript):**
-    ```javascript
-    const weddingDate = new Date('December 31, 2024 14:00:00').getTime(); // GANTI TANGGAL INI!
-    ```
-3.  **Tanggal Pernikahan (HTML Tampilan):** Sesuaikan juga tanggal yang ditampilkan di bagian detail pernikahan.
-4.  **Path Aset:** Pastikan path ke gambar (`<img> src`) dan file musik (`<audio> src`) sudah benar.
+Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
 
-## 🌐 Hosting & Deployment
+## Code of Conduct
 
-Proyek ini dirancang untuk di-host di server yang mendukung PHP dan MySQL. Beberapa opsi hosting gratis atau berbayar:
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
 
-*   **Shared Hosting:** Banyak penyedia menawarkan paket murah dengan dukungan PHP & MySQL.
-*   **VPS (Virtual Private Server):** Memberikan kontrol lebih, tetapi membutuhkan pengetahuan teknis lebih.
-*   **Platform Gratis (dengan batasan):** Beberapa platform seperti 000webhost atau InfinityFree mungkin bisa digunakan untuk tujuan demo (perhatikan batasan dan performa).
-*   **GitHub Pages (Hanya untuk Statis):** Jika Anda menghilangkan bagian PHP dan database (RSVP akan memerlukan layanan pihak ketiga seperti Google Forms), Anda bisa hosting bagian frontend statisnya di GitHub Pages.
+## Security Vulnerabilities
 
-## 🤝 Kontribusi (Jika Relevan)
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
-Jika ini adalah proyek komunitas atau Anda terbuka untuk kontribusi:
-Saat ini, proyek ini dikelola secara pribadi. Namun, saran dan masukan selalu diterima! Silakan buat *Issue* jika Anda menemukan bug atau memiliki ide perbaikan.
+## License
 
----
-
-**Terima kasih telah mengunjungi!** ❤️
-Haruka & Yuto
+The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

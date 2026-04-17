@@ -1,104 +1,3 @@
-<?php
-// --- PHP LOGIC FOR RSVP PROCESSING ---
-session_start(); // Optional: For displaying messages across page loads if not using AJAX
-
-// --- Database Configuration ---
-$dbHost = getenv('DB_HOST') ?: 'localhost';
-$dbUser = getenv('DB_USER') ?: 'root';     // <-- IMPORTANT: REPLACE WITH YOUR DB USER
-$dbPass = getenv('DB_PASS') ?: '123';  // <-- IMPORTANT: REPLACE WITH YOUR DB PASSWORD
-$dbName = getenv('DB_NAME') ?: 'wedding_db';      // <-- IMPORTANT: REPLACE WITH YOUR DB NAME
-
-// --- Event Details ---
-$weddingDateStr = 'December 31, 2024 14:00:00';
-$weddingDateDisplay = date('F j, Y', strtotime($weddingDateStr));
-$weddingTimeDisplay = date('g:i A', strtotime($weddingDateStr));
-
-$rsvp_message = ''; // To store feedback messages for the user
-$rsvp_success = false;
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
-        $rsvp_message = 'Invalid request. Please try again.';
-        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
-            header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'message' => $rsvp_message]);
-            exit;
-        }
-    } else {
-        // --- Establish Database Connection ---
-        $conn = new mysqli($dbHost, $dbUser, $dbPass, $dbName);
-
-        if ($conn->connect_error) {
-        error_log("Database Connection Error: " . $conn->connect_error);
-        $rsvp_message = 'Error: Could not connect to the database. Please try again later.';
-    } else {
-        // Get and sanitize input data
-        $name = isset($_POST['name']) ? trim($_POST['name']) : '';
-        $email = isset($_POST['email']) ? trim($_POST['email']) : '';
-        $attending = isset($_POST['attending']) ? trim($_POST['attending']) : '';
-        $guests = isset($_POST['guests']) ? (int)$_POST['guests'] : 1;
-        $message_text = isset($_POST['message']) ? trim($_POST['message']) : null; // Renamed to avoid conflict with $rsvp_message
-        $ip_address = $_SERVER['REMOTE_ADDR'];
-
-        // --- Server-Side Validation ---
-        if (empty($name)) {
-            $rsvp_message = 'Name is required.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $rsvp_message = 'Invalid email format.';
-        } elseif (empty($attending) || !in_array($attending, ['yes', 'no'])) {
-            $rsvp_message = 'Please specify if you are attending.';
-        } elseif ($guests < 1 || $guests > 10) { // Adjust max guests
-            $rsvp_message = 'Invalid number of guests.';
-        } else {
-            // --- Prepare and Bind Statement (to prevent SQL injection) ---
-            $stmt = $conn->prepare("INSERT INTO rsvps (name, email, attending, guests, message, ip_address) VALUES (?, ?, ?, ?, ?, ?)");
-
-            if ($stmt === false) {
-                error_log("Prepare failed: (" . $conn->errno . ") " . $conn->error);
-                $rsvp_message = 'An error occurred preparing your RSVP.';
-            } else {
-                $stmt->bind_param("sssiss", $name, $email, $attending, $guests, $message_text, $ip_address);
-
-                if ($stmt->execute()) {
-                    $rsvp_success = true;
-                    $rsvp_message = 'Thank you, ' . htmlspecialchars($name) . '! Your RSVP has been recorded.';
-                    // Optionally clear form fields or redirect to avoid resubmission on refresh
-                    // For single file, clearing can be tricky without JS.
-                    // A common pattern is to redirect:
-                    // header("Location: " . $_SERVER['PHP_SELF'] . "?rsvp_status=success");
-                    // exit;
-                    // Then you'd check for $_GET['rsvp_status'] at the top.
-                    // For simplicity with current JS approach, we just set message.
-                } else {
-                    if ($conn->errno == 1062) {
-                        $rsvp_message = 'This email address has already RSVPd. If you need to make changes, please contact us directly.';
-                    } else {
-                        error_log("Execute failed: (" . $stmt->errno . ") " . $stmt->error);
-                        $rsvp_message = 'An error occurred while saving your RSVP.';
-                    }
-                }
-                $stmt->close();
-            }
-        }
-        $conn->close();
-    }
-    }
-
-    // If using AJAX, return JSON and exit
-    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
-        header('Content-Type: application/json');
-        echo json_encode([
-            'success' => $rsvp_success,
-            'message' => $rsvp_message
-        ]);
-        exit;
-    }
-}
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -114,6 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
 
     <!-- AnimeJS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <style>
         body {
@@ -182,8 +82,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
         <section class="details-section text-center">
             <h2 class="text-3xl md:text-4xl font-playfair section-title">Wedding Details</h2>
             <div class="max-w-xl mx-auto space-y-3 text-lg text-gray-700">
-                <p><strong class="font-semibold text-rose-700">Date:</strong> <?php echo htmlspecialchars($weddingDateDisplay); ?></p>
-                <p><strong class="font-semibold text-rose-700">Time:</strong> <?php echo htmlspecialchars($weddingTimeDisplay); ?></p>
+                <p><strong class="font-semibold text-rose-700">Date:</strong> {{ $weddingDateDisplay }}</p>
+                <p><strong class="font-semibold text-rose-700">Time:</strong> {{ $weddingTimeDisplay }}</p>
                 <p><strong class="font-semibold text-rose-700">Location:</strong> Serene Garden Pavilion, Tokyo, Japan</p>
             </div>
             <button id="map-toggle" class="mt-8 btn-primary wave-effect">
@@ -205,47 +105,56 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
             </div>
         </section>
 
-        <section class="rsvp-section text-center">
+        <section class="rsvp-section text-center" id="rsvp-section">
             <h2 class="text-3xl md:text-4xl font-playfair section-title">Will You Join Us?</h2>
 
-            <?php if (!empty($rsvp_message)): ?>
-                <div id="rsvp-feedback-server" class="rsvp-feedback <?php echo $rsvp_success ? 'success' : 'error'; ?>">
-                    <?php echo htmlspecialchars($rsvp_message); ?>
+            @if (session('success'))
+                <div id="rsvp-feedback-server" class="rsvp-feedback success">
+                    {{ session('success') }}
                 </div>
-            <?php endif; ?>
+            @endif
+
+            @if ($errors->any())
+                <div id="rsvp-feedback-server" class="rsvp-feedback error">
+                    <ul class="list-disc text-left pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <div id="rsvp-feedback-js" class="rsvp-feedback" style="display:none;"></div>
 
 
-            <form id="rsvp-form" class="max-w-lg mx-auto space-y-6" method="POST" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>#rsvp-section">
-                 <input type="hidden" name="submit_rsvp" value="1"> <!-- Identifier for PHP processing block -->
-                 <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
+            <form id="rsvp-form" class="max-w-lg mx-auto space-y-6" method="POST" action="{{ route('rsvp.store') }}">
+                @csrf
                 <div>
                     <label for="name" class="block text-md font-medium text-gray-700 text-left mb-1">Full Name</label>
-                    <input type="text" id="name" name="name" required value="<?php echo isset($_POST['name']) && !$rsvp_success ? htmlspecialchars($_POST['name']) : ''; ?>">
+                    <input type="text" id="name" name="name" required value="{{ old('name') }}">
                 </div>
                 <div>
                     <label for="email" class="block text-md font-medium text-gray-700 text-left mb-1">Email Address</label>
-                    <input type="email" id="email" name="email" required value="<?php echo isset($_POST['email']) && !$rsvp_success ? htmlspecialchars($_POST['email']) : ''; ?>">
+                    <input type="email" id="email" name="email" required value="{{ old('email') }}">
                 </div>
                 <div>
                     <label for="attending" class="block text-md font-medium text-gray-700 text-left mb-1">Will you be attending?</label>
                     <select id="attending" name="attending" required>
-                        <option value="" disabled <?php echo !isset($_POST['attending']) && !$rsvp_success ? 'selected' : ''; ?>>Please select...</option>
-                        <option value="yes" <?php echo isset($_POST['attending']) && $_POST['attending'] == 'yes' && !$rsvp_success ? 'selected' : ''; ?>>Yes, with pleasure!</option>
-                        <option value="no" <?php echo isset($_POST['attending']) && $_POST['attending'] == 'no' && !$rsvp_success ? 'selected' : ''; ?>>Regretfully, no.</option>
+                        <option value="" disabled {{ old('attending') ? '' : 'selected' }}>Please select...</option>
+                        <option value="yes" {{ old('attending') == 'yes' ? 'selected' : '' }}>Yes, with pleasure!</option>
+                        <option value="no" {{ old('attending') == 'no' ? 'selected' : '' }}>Regretfully, no.</option>
                     </select>
                 </div>
                  <div>
                     <label for="guests" class="block text-md font-medium text-gray-700 text-left mb-1">Number of Guests (including yourself)</label>
                     <select id="guests" name="guests">
-                        <option value="1" <?php echo isset($_POST['guests']) && $_POST['guests'] == '1' && !$rsvp_success ? 'selected' : ''; ?>>1</option>
-                        <option value="2" <?php echo isset($_POST['guests']) && $_POST['guests'] == '2' && !$rsvp_success ? 'selected' : ''; ?>>2</option>
-                        <!-- Add more if needed -->
+                        @for ($i = 1; $i <= 10; $i++)
+                            <option value="{{ $i }}" {{ old('guests', 1) == $i ? 'selected' : '' }}>{{ $i }}</option>
+                        @endfor
                     </select>
                 </div>
                 <div>
                     <label for="message" class="block text-md font-medium text-gray-700 text-left mb-1">Message (Optional)</label>
-                    <textarea id="message" name="message" rows="3"><?php echo isset($_POST['message']) && !$rsvp_success ? htmlspecialchars($_POST['message']) : ''; ?></textarea>
+                    <textarea id="message" name="message" rows="3">{{ old('message') }}</textarea>
                 </div>
                 <button type="submit" class="w-full btn-primary wave-effect text-lg py-3">Send RSVP</button>
             </form>
@@ -332,7 +241,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
         });
 
         function updateCountdown() {
-            const weddingDate = new Date('<?php echo addslashes($weddingDateStr); ?>').getTime();
+            const weddingDate = new Date('{{ $weddingDateStr }}').getTime();
             const now = new Date().getTime();
             const distance = weddingDate - now;
             const countdownElement = document.getElementById('countdown');
@@ -367,7 +276,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
             });
         }
 
-        // RSVP Form AJAX Submission (Optional, but recommended for better UX)
+        // RSVP Form AJAX Submission
         const rsvpForm = document.getElementById('rsvp-form');
         const rsvpFeedbackJsDiv = document.getElementById('rsvp-feedback-js');
         const rsvpFeedbackServerDiv = document.getElementById('rsvp-feedback-server');
@@ -388,36 +297,37 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
                 rsvpFeedbackJsDiv.style.display = 'none';
                 if(rsvpFeedbackServerDiv) rsvpFeedbackServerDiv.style.display = 'none'; // Hide server message if JS is active
 
-                fetch('<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>', {
+                fetch('{{ route('rsvp.store') }}', {
                     method: 'POST',
                     headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: formData
                 })
                 .then(response => {
-                    if (!response.ok) { // Check for HTTP errors (4xx, 5xx)
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-                    // Try to parse as JSON first, if it fails, it might be HTML (error from PHP without JSON content type)
-                    return response.text().then(text => {
-                        try {
-                            return JSON.parse(text);
-                        } catch (err) {
-                            // If parsing fails, it might be an unexpected HTML error page from PHP
-                            // Log the raw text for debugging and throw a generic error
-                            console.error("Failed to parse JSON response. Raw response:", text);
-                            throw new Error("Received non-JSON response from server.");
-                        }
-                    });
+                    return response.json().then(data => ({ status: response.status, body: data }));
                 })
-                .then(data => { // This data should now be the JSON from PHP if successful
-                    rsvpFeedbackJsDiv.textContent = data.message || 'Processing complete.';
-                    if (data.success) {
-                        rsvpFeedbackJsDiv.classList.add('success');
-                        rsvpForm.reset();
-                    } else {
+                .then(({ status, body }) => {
+                    if (status === 422) {
+                        let errorsHtml = '<ul class="list-disc text-left pl-5">';
+                        for (const [key, value] of Object.entries(body.errors)) {
+                            errorsHtml += `<li>${value[0]}</li>`;
+                        }
+                        errorsHtml += '</ul>';
+                        rsvpFeedbackJsDiv.innerHTML = errorsHtml;
                         rsvpFeedbackJsDiv.classList.add('error');
+                    } else if (status >= 400) {
+                         throw new Error(body.message || 'Server error');
+                    } else {
+                        rsvpFeedbackJsDiv.textContent = body.message || 'Processing complete.';
+                        if (body.success) {
+                            rsvpFeedbackJsDiv.classList.add('success');
+                            rsvpForm.reset();
+                        } else {
+                            rsvpFeedbackJsDiv.classList.add('error');
+                        }
                     }
                     rsvpFeedbackJsDiv.style.display = 'block';
                 })
@@ -432,21 +342,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
                     submitButton.disabled = false;
                 });
             });
-        } else if (rsvpForm) {
-            // Fallback for browsers without fetch or if JS is disabled (PHP part at top will handle)
-            console.log("Fetch API not supported or JS disabled for RSVP form, relying on standard form submission.");
         }
 
-        // If there's a server-side message (e.g., after a non-JS submission or error), make sure it's visible
         if (rsvpFeedbackServerDiv && rsvpFeedbackServerDiv.textContent.trim() !== '') {
             rsvpFeedbackServerDiv.style.display = 'block';
-            // Scroll to the RSVP section if a message is present
-            const rsvpSection = document.getElementById('rsvp-section');
-            if (rsvpSection) {
-                // rsvpSection.scrollIntoView({ behavior: 'smooth' });
-            }
         }
-
 
         document.querySelectorAll('.wave-effect').forEach(element => {
             element.addEventListener('click', function(event) {
