@@ -3,28 +3,45 @@
 session_start(); // Optional: For displaying messages across page loads if not using AJAX
 
 // --- Database Configuration ---
-$dbHost = 'localhost';
-$dbUser = 'root';     // <-- IMPORTANT: REPLACE WITH YOUR DB USER
-$dbPass = '123';  // <-- IMPORTANT: REPLACE WITH YOUR DB PASSWORD
-$dbName = 'wedding_db';      // <-- IMPORTANT: REPLACE WITH YOUR DB NAME
+$dbHost = getenv('DB_HOST') ?: 'localhost';
+$dbUser = getenv('DB_USER') ?: 'root';     // <-- IMPORTANT: REPLACE WITH YOUR DB USER
+$dbPass = getenv('DB_PASS') ?: '123';  // <-- IMPORTANT: REPLACE WITH YOUR DB PASSWORD
+$dbName = getenv('DB_NAME') ?: 'wedding_db';      // <-- IMPORTANT: REPLACE WITH YOUR DB NAME
+
+// --- Event Details ---
+$weddingDateStr = 'December 31, 2024 14:00:00';
+$weddingDateDisplay = date('F j, Y', strtotime($weddingDateStr));
+$weddingTimeDisplay = date('g:i A', strtotime($weddingDateStr));
 
 $rsvp_message = ''; // To store feedback messages for the user
 $rsvp_success = false;
 
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
-    // --- Establish Database Connection ---
-    $conn = new mysqli($dbHost, $dbUser, $dbPass, $dbName);
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
-    if ($conn->connect_error) {
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
+    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+        $rsvp_message = 'Invalid request. Please try again.';
+        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'message' => $rsvp_message]);
+            exit;
+        }
+    } else {
+        // --- Establish Database Connection ---
+        $conn = new mysqli($dbHost, $dbUser, $dbPass, $dbName);
+
+        if ($conn->connect_error) {
         error_log("Database Connection Error: " . $conn->connect_error);
         $rsvp_message = 'Error: Could not connect to the database. Please try again later.';
     } else {
         // Get and sanitize input data
-        $name = isset($_POST['name']) ? trim($conn->real_escape_string($_POST['name'])) : '';
-        $email = isset($_POST['email']) ? trim($conn->real_escape_string($_POST['email'])) : '';
-        $attending = isset($_POST['attending']) ? $conn->real_escape_string($_POST['attending']) : '';
+        $name = isset($_POST['name']) ? trim($_POST['name']) : '';
+        $email = isset($_POST['email']) ? trim($_POST['email']) : '';
+        $attending = isset($_POST['attending']) ? trim($_POST['attending']) : '';
         $guests = isset($_POST['guests']) ? (int)$_POST['guests'] : 1;
-        $message_text = isset($_POST['message']) ? trim($conn->real_escape_string($_POST['message'])) : null; // Renamed to avoid conflict with $rsvp_message
+        $message_text = isset($_POST['message']) ? trim($_POST['message']) : null; // Renamed to avoid conflict with $rsvp_message
         $ip_address = $_SERVER['REMOTE_ADDR'];
 
         // --- Server-Side Validation ---
@@ -69,8 +86,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
         }
         $conn->close();
     }
-    // If using AJAX, this PHP block would typically end with json_encode and exit.
-    // Since we are doing a full page postback for this example, $rsvp_message will be used below in HTML.
+    }
+
+    // If using AJAX, return JSON and exit
+    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
+        header('Content-Type: application/json');
+        echo json_encode([
+            'success' => $rsvp_success,
+            'message' => $rsvp_message
+        ]);
+        exit;
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -156,8 +182,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
         <section class="details-section text-center">
             <h2 class="text-3xl md:text-4xl font-playfair section-title">Wedding Details</h2>
             <div class="max-w-xl mx-auto space-y-3 text-lg text-gray-700">
-                <p><strong class="font-semibold text-rose-700">Date:</strong> December 31, 2024</p>
-                <p><strong class="font-semibold text-rose-700">Time:</strong> 2:00 PM</p>
+                <p><strong class="font-semibold text-rose-700">Date:</strong> <?php echo htmlspecialchars($weddingDateDisplay); ?></p>
+                <p><strong class="font-semibold text-rose-700">Time:</strong> <?php echo htmlspecialchars($weddingTimeDisplay); ?></p>
                 <p><strong class="font-semibold text-rose-700">Location:</strong> Serene Garden Pavilion, Tokyo, Japan</p>
             </div>
             <button id="map-toggle" class="mt-8 btn-primary wave-effect">
@@ -172,10 +198,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
         <section class="gallery-section text-center">
             <h2 class="text-3xl md:text-4xl font-playfair section-title">Our Moments</h2>
             <div class="slideshow max-w-3xl mx-auto">
-                <img src="https://images.unsplash.com/photo-1588339403651-d120f755def0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8c2FrdXJhJTIwd2VkZGluZ3xlbnwwfHwwfHx8MA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 1" class="slide active">
-                <img src="https://images.unsplash.com/photo-1550081690-7a6e59083dbd?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fHNhS3VyYSUyMHdlZGRpbmd8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 2" class="slide">
-                <img src="https://images.unsplash.com/photo-1611957737531-0665094610e9?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8c2FrdXJhJTIwd2VkZGluZ3xlbnwwfHwwfHx8MA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 3" class="slide">
-                <img src="https://images.unsplash.com/photo-1522080096074-029a192d4717?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTV8fHNhS3VyYSUyMHdlZGRpbmd8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 4" class="slide">
+                <img src="https://images.unsplash.com/photo-1588339403651-d120f755def0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8c2FrdXJhJTIwd2VkZGluZ3xlbnwwfHwwfHx8MA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 1" class="slide active" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1550081690-7a6e59083dbd?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fHNhS3VyYSUyMHdlZGRpbmd8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 2" class="slide" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1611957737531-0665094610e9?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8c2FrdXJhJTIwd2VkZGluZ3xlbnwwfHwwfHx8MA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 3" class="slide" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1522080096074-029a192d4717?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTV8fHNhS3VyYSUyMHdlZGRpbmd8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60" alt="Gallery Image 4" class="slide" loading="lazy">
             </div>
         </section>
 
@@ -192,6 +218,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
 
             <form id="rsvp-form" class="max-w-lg mx-auto space-y-6" method="POST" action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>#rsvp-section">
                  <input type="hidden" name="submit_rsvp" value="1"> <!-- Identifier for PHP processing block -->
+                 <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                 <div>
                     <label for="name" class="block text-md font-medium text-gray-700 text-left mb-1">Full Name</label>
                     <input type="text" id="name" name="name" required value="<?php echo isset($_POST['name']) && !$rsvp_success ? htmlspecialchars($_POST['name']) : ''; ?>">
@@ -305,7 +332,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
         });
 
         function updateCountdown() {
-            const weddingDate = new Date('December 31, 2024 14:00:00').getTime(); // UPDATE THIS
+            const weddingDate = new Date('<?php echo addslashes($weddingDateStr); ?>').getTime();
             const now = new Date().getTime();
             const distance = weddingDate - now;
             const countdownElement = document.getElementById('countdown');
@@ -363,6 +390,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_rsvp'])) {
 
                 fetch('<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>', {
                     method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
                     body: formData
                 })
                 .then(response => {
